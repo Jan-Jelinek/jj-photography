@@ -1,8 +1,30 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "jj-photography",
-  "compatibility_date": "2026-11-19",
-  "assets": {
-    "directory": "./dist",
-  }
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "jj-photography",
+	"compatibility_date": "2026-11-19",
+	"assets": {
+		"directory": "./dist",
+	},
+	"main": "./worker/index.ts",
+	"vars": {
+		// Hostnames the guestbook page is served from, comma-separated: Turnstile tokens made anywhere
+		// else are refused. .dev.vars overrides this for `wrangler dev`.
+		"TURNSTILE_HOSTNAMES": "jj.photography"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "prod-db-jj-photography",
+			"database_id": "63fafccd-ccac-45f1-9a7c-6b5cd479dc06"
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"remote": true,
+		},
+	],
 }

@@ -1,0 +1,1000 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { INKS, LINES_PER_PAGE, MAX_NAME_CHARS, PAGES } from "../lib/guestbook";
+
+// The book is built empty; the script fills it in from GET /api/guestbook and signs with POST.
+---
+
+<BaseLayout title="Guestbook — Jan Jelinek Photography" current="guestbook">
+  <link
+    slot="head"
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=IBM+Plex+Mono&family=Kalam&family=Nanum+Pen+Script&display=swap"
+  />
+  <!-- Cloudflare Turnstile (the bot check on signing). The page script renders the widget itself. -->
+  <script slot="head" is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
+  <section class="site-container flex flex-col gap-10 pt-10 pb-16 sm:pt-14 sm:pb-[72px]">
+    <div class="flex flex-col gap-8 lg:flex-row lg:items-top lg:justify-between">
+      <div class="flex flex-col gap-4">
+        <span class="text-[13px] tracking-[0.08em] text-dim uppercase">Guestbook</span>
+        <h1 class="font-display text-[clamp(44px,5.5vw,51px)] leading-[0.98] font-light tracking-[-0.02em] text-strong">
+          Thanks for stopping by!
+        </h1>
+        <p class="max-w-[440px] text-[17px] leading-[1.65] text-pretty text-muted">
+          Feel free to leave a comment
+        </p>
+      </div>
+      <dl class="text-sm">
+        <div class="flex flex-col gap-1.5">
+          <dt class="text-[11px] tracking-[0.08em] text-dim uppercase">Signatures</dt>
+          <dd class="font-display text-[32px] leading-none font-light text-strong tabular-nums" id="gb-signatures">–</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- The book: every page is rendered; the script shows two (one on phones) at a time. -->
+    <div class="flex flex-col gap-5">
+      <div class="gb-book gb-loading" data-pages={PAGES} aria-busy="true">
+        <div class="gb-spread">
+          {Array.from({ length: PAGES }, (_, p) => (
+            <div class="gb-page" data-page={p + 1} hidden={p > 1}>
+              {Array.from({ length: LINES_PER_PAGE }, (_, l) => (
+                <button type="button" class="gb-line gb-free" data-page={p + 1} data-line={l} aria-label={`Write on page ${p + 1}, line ${l + 1}`} style={`--l: ${l}`}>
+                  <span class="gb-hint">sign here</span>
+                </button>
+              ))}
+              <span class="gb-folio">{p + 1}</span>
+            </div>
+          ))}
+        </div>
+
+        <!-- Shown over the pages while they load, or if they couldn't be. -->
+        <div id="gb-status" class="gb-status" role="status">
+          <span id="gb-status-text">loading…</span>
+          <button id="gb-retry" type="button" class="gb-retry" hidden>Try again</button>
+        </div>
+        <noscript>
+          <style>#gb-status { display: none; }</style>
+          <p class="gb-status">The guestbook needs JavaScript to open.</p>
+        </noscript>
+
+        <!-- The composing box. The script moves it onto the lines being written on: note rows on top,
+             the signature row (name, cancel / sign) at the bottom, pen colors just outside. -->
+        <form id="gb-compose" class="gb-compose" hidden>
+          <!-- The note is typed here (never seen); the rows show it as handwriting. 16px stops iPhones zooming in. -->
+          <textarea id="gb-note" class="gb-note" aria-label="Your note" autocomplete="off" spellcheck="false"></textarea>
+          <div id="gb-rows"></div>
+          <div class="gb-row gb-sigrow">
+            <span class="gb-sigline">
+              <span aria-hidden="true">—&nbsp;</span>
+              <span class="gb-auto">
+                <span class="gb-mirror" aria-hidden="true">your name</span>
+                <input id="gb-name" name="name" type="text" maxlength={MAX_NAME_CHARS} placeholder="your name" aria-label="Your name" autocomplete="given-name" enterkeyhint="send" />
+              </span>
+            </span>
+            <div class="gb-buttons">
+              <button type="button" id="gb-cancel" class="gb-cancel" aria-label="Cancel">
+                <span class="gb-cancel-text">Cancel</span>
+                <span class="gb-cancel-x" aria-hidden="true">×</span>
+              </button>
+              <button type="submit" id="gb-sign" class="gb-sign">
+                <svg class="gb-pen" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.5 18.5 3 20l1.5-4.5Z" />
+                </svg>
+                <span id="gb-sign-text">Sign</span>
+              </button>
+            </div>
+          </div>
+          <div class="gb-actions">
+            <div class="gb-actions-row">
+              <fieldset class="gb-inks">
+                <legend class="sr-only">Pen color</legend>
+                {INKS.map((ink, i) => (
+                  <label class="gb-ink" title={`${ink[0].toUpperCase()}${ink.slice(1)} pen`} style={`--swatch: var(--ink-${ink})`}>
+                    <input type="radio" name="ink" value={ink} checked={i === 0} class="sr-only" />
+                    <span class="sr-only">{ink}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <span class="gb-actions-error" id="gb-error" role="alert"></span>
+            </div>
+            <!-- The bot check (Turnstile) is rendered here; it only shows if the visitor has to tick its box. -->
+            <div id="gb-turnstile" class="gb-turnstile"></div>
+          </div>
+        </form>
+      </div>
+
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex gap-2 sm:gap-4">
+          <button id="gb-first" type="button" class="gb-nav" aria-label="First pages">« First</button>
+          <button id="gb-prev" type="button" class="gb-nav" aria-label="Previous pages">← Back</button>
+        </div>
+        <span id="gb-where" class="text-[13px] text-dim tabular-nums">Pages 1–2 of {PAGES}</span>
+        <div class="flex gap-2 sm:gap-4">
+          <button id="gb-next" type="button" class="gb-nav" aria-label="Next pages">Next →</button>
+          <button id="gb-last" type="button" class="gb-nav" aria-label="Last pages">Last »</button>
+        </div>
+      </div>
+
+      <p id="gb-signed" class="text-[13px] text-muted" hidden>
+        <span id="gb-signed-text">Thanks for signing!</span>
+        {import.meta.env.DEV && (
+          <button id="gb-undo" type="button" class="ml-2 text-dim underline underline-offset-4 hover:text-strong">(dev: sign again)</button>
+        )}
+      </p>
+      <p id="gb-message" class="text-[13px] text-muted" role="status" hidden></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { CHARS_PER_LINE, LINES_PER_PAGE, MAX_LINES, MAX_NOTE_CHARS, TURNSTILE_ACTION, TURNSTILE_SITEKEY, TURNSTILE_TEST_SITEKEY, isInk, messageLines, roomAt, scribble, stampOf, wrap } from "../lib/guestbook";
+  import type { GuestbookEntry, GuestbookResponse, GuestbookSignRequest, GuestbookSignResponse, Ink } from "../lib/guestbook";
+
+  // What this page uses of Turnstile's script (loaded in the head; not there yet if it's slow or blocked).
+  declare global {
+    interface Window {
+      turnstile?: {
+        render(container: HTMLElement, options: Record<string, unknown>): string | null | undefined;
+        getResponse(widgetId: string): string | undefined;
+        reset(widgetId: string): void;
+        remove(widgetId: string): void;
+      };
+    }
+  }
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const book = $(".gb-book");
+  const pages = [...book.querySelectorAll<HTMLElement>(".gb-page")];
+  const compose = $<HTMLFormElement>("#gb-compose");
+  const note = $<HTMLTextAreaElement>("#gb-note");
+  const rows = $("#gb-rows");
+  const nameField = $<HTMLInputElement>("#gb-name");
+  const signButton = $<HTMLButtonElement>("#gb-sign");
+  const errorText = $("#gb-error");
+  const signedNote = $("#gb-signed");
+  const message = $("#gb-message");
+  const where = $("#gb-where");
+
+  // Where this browser remembers having signed ({ page, line, id }), so it offers no more lines. Storage
+  // can be blocked (private windows), so every use goes through these.
+  const SIGNED_KEY = "guestbook-signed";
+  const readSigned = (): { page: number } | null => {
+    try {
+      return JSON.parse(localStorage.getItem(SIGNED_KEY) ?? "null");
+    } catch {
+      return null;
+    }
+  };
+  const writeSigned = (value: object | null) => {
+    try {
+      if (value) localStorage.setItem(SIGNED_KEY, JSON.stringify(value));
+      else localStorage.removeItem(SIGNED_KEY);
+    } catch {}
+  };
+
+  // iPhones zoom in on inputs with text under 16px (the handwriting is smaller). maximum-scale stops
+  // that; iOS still lets people pinch-zoom the page.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, maximum-scale=1");
+  }
+
+  // --- Flipping: two pages side by side, one on phones. ---
+  const single = matchMedia("(width < 48rem)");
+  let first = 0; // index of the leftmost page shown
+  const perView = () => (single.matches ? 1 : 2);
+  function show() {
+    first -= first % perView();
+    pages.forEach((page, i) => (page.hidden = i < first || i >= first + perView()));
+    const last = Math.min(first + perView(), pages.length);
+    where.textContent = perView() === 1 ? `Page ${first + 1} of ${pages.length}` : `Pages ${first + 1}–${last} of ${pages.length}`;
+    const atStart = first === 0;
+    const atEnd = first + perView() >= pages.length;
+    $<HTMLButtonElement>("#gb-first").disabled = $<HTMLButtonElement>("#gb-prev").disabled = atStart;
+    $<HTMLButtonElement>("#gb-next").disabled = $<HTMLButtonElement>("#gb-last").disabled = atEnd;
+  }
+  const flip = (dir: number) => {
+    if (claim) return; // finish or cancel writing first
+    first = Math.max(0, Math.min(pages.length - perView(), first + dir * perView()));
+    show();
+  };
+  $("#gb-prev").addEventListener("click", () => flip(-1));
+  $("#gb-next").addEventListener("click", () => flip(1));
+  $("#gb-first").addEventListener("click", () => flip(-pages.length));
+  $("#gb-last").addEventListener("click", () => flip(pages.length));
+  single.addEventListener("change", () => {
+    if (claim) first = claim.page - 1;
+    show();
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.target as HTMLElement).closest("input, textarea, select")) return;
+    if (e.key === "ArrowLeft") flip(-1);
+    if (e.key === "ArrowRight") flip(1);
+  });
+
+  // --- Lines ---
+  const lineEl = (page: number, line: number) =>
+    pages[page - 1].querySelector<HTMLElement>(`.gb-line[data-line="${line}"]`)!;
+  // Swaps a free line (a button) for a plain one to write on. Null if the line isn't in the book.
+  function takeLine(page: number, line: number) {
+    const old = pages[page - 1]?.querySelector<HTMLElement>(`.gb-line[data-line="${line}"]`);
+    if (!old) return null;
+    const el = document.createElement("div");
+    el.className = "gb-line";
+    el.dataset.page = String(page);
+    el.dataset.line = String(line);
+    el.style.setProperty("--l", String(line));
+    old.replaceWith(el);
+    return el;
+  }
+
+  const FONTS = 3; // handwriting fonts, see .hand-0 … .hand-2
+  // Same visitor-independent font for an entry every time. (The ink is the visitor's pick, stored with it.)
+  const pick = (seed: number, n: number) => ((seed * 2654435761) >>> 0) % n;
+  const inkVar = (ink: Ink) => `var(--ink-${ink})`;
+  const takenOn = (page: number) =>
+    Array.from({ length: LINES_PER_PAGE }, (_, l) => !lineEl(page, l).classList.contains("gb-free"));
+  // A message needs at least two free lines in a row (one of note, one for the signature): a free line
+  // with less room below it can't be started on.
+  function markTight() {
+    pages.forEach((_, p) => {
+      const taken = takenOn(p + 1);
+      taken.forEach((isTaken, l) => !isTaken && lineEl(p + 1, l).classList.toggle("gb-tight", roomAt(taken, l) < 2));
+    });
+  }
+
+  // --- Writing ---
+  type Claim = { page: number; line: number; room: number };
+  let claim: Claim | null = null;
+  let signing = false; // waiting for POST /api/guestbook
+  let lastGood = "";
+  const span = (text: string, className = "") => Object.assign(document.createElement("span"), { textContent: text, className });
+
+  // The name box grows with what's in it (an invisible copy of the text sets the width).
+  function sizeSignature() {
+    compose.querySelector(".gb-mirror")!.textContent = nameField.value || nameField.placeholder;
+  }
+
+  function render() {
+    if (!claim) return;
+    const lines = wrap(note.value);
+    const writing = document.activeElement === note;
+    rows.replaceChildren(
+      ...Array.from({ length: claim.room - 1 }, (_, i) => {
+        const row = document.createElement("div");
+        row.className = "gb-row";
+        if (lines[i]) row.append(span(lines[i]));
+        // The caret goes after the last word (on the first row while the note is empty).
+        if (writing && i === Math.max(0, lines.length - 1)) row.append(span("", "gb-caret"));
+        if (!note.value && i === 0) row.append(span("write your note…", "gb-placeholder"));
+        return row;
+      }),
+    );
+    signButton.disabled = signing || !note.value.trim() || !nameField.value.trim();
+  }
+
+  // "That didn't work", beside the pen colors (empty, and so hidden, otherwise).
+  const showError = (text = "") => (errorText.textContent = text);
+
+  // The pen color: the checked radio, and the box writes in it as soon as it's picked.
+  const selectedInk = (): Ink => {
+    const value = compose.querySelector<HTMLInputElement>('input[name="ink"]:checked')?.value;
+    return isInk(value) ? value : "black";
+  };
+  compose.addEventListener("change", (e) => {
+    if ((e.target as HTMLInputElement).name === "ink") compose.style.setProperty("--ink", inkVar(selectedInk()));
+  });
+
+  // --- Bot check (Cloudflare Turnstile) ---
+  // A widget is put in the composing box each time it opens and taken out when it closes (the box
+  // moves around the book, and a widget doesn't survive being moved). It works in the background and
+  // only shows, under the pen colors, if the visitor has to tick its box. Its token goes along with
+  // the signature and is good for one request, so the widget starts over after every attempt.
+  const turnstileBox = $("#gb-turnstile");
+  let widgetId: string | null = null;
+  function mountTurnstile() {
+    if (widgetId || !window.turnstile) return;
+    widgetId =
+      window.turnstile.render(turnstileBox, {
+        sitekey: import.meta.env.DEV ? TURNSTILE_TEST_SITEKEY : TURNSTILE_SITEKEY,
+        action: TURNSTILE_ACTION,
+        appearance: "interaction-only",
+        theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+        size: book.clientWidth < 340 ? "compact" : "normal", // the normal one is 300px wide
+        "before-interactive-callback": () => turnstileBox.classList.add("gb-turnstile-open"),
+        "after-interactive-callback": () => turnstileBox.classList.remove("gb-turnstile-open"),
+      }) ?? null;
+  }
+  function unmountTurnstile() {
+    if (widgetId) window.turnstile?.remove(widgetId);
+    widgetId = null;
+    turnstileBox.classList.remove("gb-turnstile-open");
+  }
+  const resetTurnstile = () => widgetId && window.turnstile?.reset(widgetId);
+  const turnstileToken = () => (widgetId && window.turnstile?.getResponse(widgetId)) || "";
+
+  function start(page: number, line: number) {
+    if (book.classList.contains("gb-loading") || signing || readSigned()) return;
+    const room = roomAt(takenOn(page), line);
+    if (room < 2) return;
+    cancel();
+    claim = { page, line, room };
+    const seed = page * 100 + line;
+    compose.className = `gb-compose hand-${(seed * 7) % 3}`;
+    compose.style.cssText = `--l: ${line}; --rows: ${room}; --ink: ${inkVar(selectedInk())}`;
+    // Room for the pen colors below the box, else they go above it.
+    compose.classList.toggle("gb-actions-above", line + room + 2 > LINES_PER_PAGE);
+    pages[page - 1].append(compose);
+    compose.hidden = false;
+    mountTurnstile();
+    book.classList.add("gb-writing");
+    showError();
+    message.hidden = true;
+    note.value = lastGood = "";
+    sizeSignature();
+    note.focus({ preventScroll: true });
+    render();
+  }
+
+  function cancel() {
+    if (!claim || signing) return;
+    claim = null;
+    unmountTurnstile();
+    compose.hidden = true;
+    book.append(compose);
+    book.classList.remove("gb-writing");
+  }
+
+  book.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement;
+    if (target.closest(".gb-compose")) {
+      // Clicking the note area (not the signature, pen colors or buttons) puts the caret back in the note.
+      if (!target.closest("input, select, button, .gb-actions")) note.focus({ preventScroll: true });
+      return;
+    }
+    const line = target.closest<HTMLElement>(".gb-free");
+    if (line) start(Number(line.dataset.page), Number(line.dataset.line));
+  });
+
+  // Keep only what fits the note rows and the database's limit (a long paste is cut to fit).
+  note.addEventListener("input", () => {
+    if (!claim) return;
+    let text = note.value.replace(/\n/g, " ");
+    const max = claim.room - 1; // the last claimed line is the signature's
+    const tooLong = (t: string) => wrap(t).length > max || t.length > MAX_NOTE_CHARS;
+    if (tooLong(text)) {
+      if (!text.startsWith(lastGood)) text = lastGood;
+      while (text.length > lastGood.length && tooLong(text)) text = text.slice(0, -1);
+    }
+    note.value = lastGood = text;
+    render();
+  });
+  note.addEventListener("focus", render);
+  note.addEventListener("blur", render);
+  nameField.addEventListener("input", () => {
+    sizeSignature();
+    render();
+  });
+
+  // Enter signs (or goes to whatever's missing); Esc cancels; Tab from the note goes to the name.
+  compose.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") return cancel();
+    if (e.key === "Enter" && !(e.target as HTMLElement).closest("button")) {
+      e.preventDefault();
+      if (!note.value.trim()) note.focus();
+      else if (!nameField.value.trim()) nameField.focus();
+      else compose.requestSubmit();
+    }
+    if (e.key === "Tab" && !e.shiftKey && e.target === note) {
+      e.preventDefault();
+      nameField.focus();
+    }
+  });
+  $("#gb-cancel").addEventListener("click", cancel);
+
+  // --- Entries ---
+  // An approved message: note lines in handwriting, then the signature with its date.
+  function writeEntry(e: Extract<GuestbookEntry, { status: "approved" }>) {
+    const font = pick(e.page * 100 + e.line, FONTS);
+    const texts = messageLines(e.note, e.name);
+    texts.forEach((text, i) => {
+      const el = takeLine(e.page, e.line + i);
+      if (!el) return;
+      el.classList.add(`hand-${font}`);
+      el.style.setProperty("--ink", inkVar(e.ink));
+      if (i < texts.length - 1) el.append(span(text));
+      else el.append(span(text, "gb-sig"), span(stampOf(e.date), "gb-stamp"));
+    });
+  }
+
+  // A message waiting for approval: a scribble as long as each of its lines.
+  function scribbleOver(page: number, line: number, ink: Ink, lengths: number[]) {
+    const seed = page * 100 + line;
+    lengths.slice(0, MAX_LINES).forEach((chars, i) => {
+      const el = takeLine(page, line + i);
+      if (!el) return;
+      el.title = "Waiting for approval";
+      el.style.setProperty("--ink", inkVar(ink));
+      el.innerHTML = `<svg class="gb-scribble" viewBox="0 0 ${CHARS_PER_LINE * 9} 26" preserveAspectRatio="xMinYMid meet" aria-label="A note waiting for approval"><path d="${scribble(chars, seed * 10 + i)}"/></svg>`;
+    });
+  }
+
+  // --- Signing ---
+  function setSigning(on: boolean) {
+    signing = on;
+    $("#gb-sign-text").textContent = on ? "Signing…" : "Sign";
+    render();
+  }
+
+  compose.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!claim || signButton.disabled) return;
+    const { page, line } = claim;
+    const ink = selectedInk();
+    mountTurnstile(); // in case its script hadn't loaded when the box opened
+    const token = turnstileToken();
+    if (!token) return showError("Still checking you're not a robot. Try again in a moment.");
+    const request: GuestbookSignRequest = { page, line, ink, name: nameField.value, note: note.value, turnstileToken: token };
+
+    setSigning(true);
+    let res: Response;
+    try {
+      res = await fetch("/api/guestbook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+    } catch {
+      setSigning(false);
+      resetTurnstile();
+      return showError("Couldn't reach the guestbook. Try again.");
+    }
+    setSigning(false);
+    resetTurnstile(); // that token is used up now, whatever the answer
+
+    if (res.status === 403) return showError("Couldn't check you're not a robot. Try again.");
+    if (res.status === 409) {
+      // Someone else got there first: close the box and show the book as it is now.
+      cancel();
+      message.textContent = "Someone just signed on those lines. Pick another spot!";
+      message.hidden = false;
+      return load();
+    }
+    if (!res.ok) {
+      console.error(`POST /api/guestbook: ${res.status}`, await res.text());
+      return showError("That couldn't be signed. Try again.");
+    }
+
+    const { id, status } = (await res.json()) as GuestbookSignResponse;
+    cancel();
+    // Approved: it's in the book right away. Held for review: scribbles until it's approved. Either
+    // way the message closes up: note lines, then the signature right below them.
+    if (status === "approved") {
+      const now = new Date();
+      const date = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+      writeEntry({ status, page, line, ink, name: request.name.trim(), note: request.note.trim(), date });
+    } else {
+      const lengths = messageLines(request.note, request.name).map((text) => text.length);
+      scribbleOver(page, line, ink, lengths);
+    }
+    writeSigned({ page, line, id });
+    book.classList.add("gb-done");
+    $("#gb-signed-text").textContent =
+      status === "approved" ? "Thanks for signing! Your note is in the book." : "Thanks for signing! Your note will be live once Jan has reviewed it.";
+    signedNote.hidden = false;
+    markTight();
+  });
+
+  // Only in `astro dev`: forget this browser's signature so you can test signing again.
+  document.querySelector("#gb-undo")?.addEventListener("click", () => {
+    writeSigned(null);
+    location.reload();
+  });
+
+  // --- Loading ---
+  const status = $("#gb-status");
+  const statusText = $("#gb-status-text");
+  const retry = $<HTMLButtonElement>("#gb-retry");
+
+  async function load() {
+    book.classList.add("gb-loading");
+    book.setAttribute("aria-busy", "true");
+    statusText.textContent = "loading…";
+    retry.hidden = true;
+    status.hidden = false;
+    status.classList.remove("gb-error");
+    let entries: GuestbookEntry[];
+    try {
+      const res = await fetch("/api/guestbook");
+      if (!res.ok) throw new Error(`GET /api/guestbook: ${res.status}`);
+      ({ entries } = (await res.json()) as GuestbookResponse);
+    } catch (err) {
+      console.error(err);
+      statusText.textContent = "Failed to load";
+      retry.hidden = false;
+      status.classList.add("gb-error");
+      return;
+    }
+
+    for (const e of entries) {
+      if (e.status === "approved") writeEntry(e);
+      else scribbleOver(e.page, e.line, e.ink, e.lengths);
+    }
+    const signed = entries.filter((e) => e.status === "approved");
+    $("#gb-signatures").textContent = String(signed.length);
+
+    // Already signed in this browser: no more free lines to claim, and open the book where it was
+    // signed. (The entry itself came from the server, as a scribble until it's approved.)
+    const mine = readSigned();
+    if (mine) {
+      book.classList.add("gb-done");
+      signedNote.hidden = false;
+      first = mine.page - 1;
+    }
+
+    markTight();
+    show();
+    status.hidden = true;
+    book.classList.remove("gb-loading");
+    book.removeAttribute("aria-busy");
+  }
+
+  retry.addEventListener("click", load);
+  show();
+  load();
+</script>
+
+<!-- Global: the script creates some of these elements, and Astro's scoping would miss them. -->
+<style is:global>
+  /* --- The book ---
+     Everything inside is sized in page units (--u): a page is 480 × 732 units, whatever the screen,
+     so text lands on the same lines everywhere and just scales. */
+  :root {
+    --ink-blue: #253F87;
+    --ink-red: #942222;
+    --ink-green: #1D6115;
+  }
+  :root[data-theme="dark"] {
+    --paper: #161614;
+    --rule: #2c2b28;
+    --ink-black: #e8e4dc; /* "black" pen: white on dark paper */
+  }
+  :root[data-theme="light"] {
+    --paper: #fbfaf6;
+    --rule: #e4e0d6;
+    --ink-black: #23252a;
+  }
+  .gb-book {
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+    max-width: 1100px;
+    margin-inline: auto;
+  }
+  .gb-spread {
+    --u: calc(100cqw / 960);
+    display: flex;
+    justify-content: center;
+    filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) rgb(0 0 0 / 0.18));
+  }
+  @media (width < 48rem) {
+    .gb-spread {
+      --u: calc(100cqw / 480);
+    }
+  }
+  .gb-page {
+    position: relative;
+    width: calc(var(--u) * 480);
+    height: calc(var(--u) * 732);
+    background: var(--paper);
+    border: 1px solid var(--line);
+  }
+  .gb-page[hidden] {
+    display: none;
+  }
+  /* The fold: a soft shadow where the two pages meet. */
+  .gb-page:nth-child(odd) {
+    background-image: linear-gradient(to left, rgb(0 0 0 / 0.14), transparent calc(var(--u) * 40));
+    border-right-width: 0;
+  }
+  .gb-page:nth-child(even) {
+    background-image: linear-gradient(to right, rgb(0 0 0 / 0.14), transparent calc(var(--u) * 40));
+  }
+  @media (width < 48rem) {
+    .gb-page {
+      border-right-width: 1px !important;
+    }
+  }
+  .gb-folio {
+    position: absolute;
+    bottom: calc(var(--u) * 18);
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: calc(var(--u) * 12);
+    letter-spacing: 0.08em;
+    color: var(--dim);
+  }
+
+  .gb-line {
+    position: absolute;
+    top: calc(var(--u) * (64 + var(--l) * 26));
+    left: calc(var(--u) * 40);
+    right: calc(var(--u) * 40);
+    height: calc(var(--u) * 26);
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+  }
+  /* A written line (on the page or in the composing box): handwriting sitting on the rule. */
+  .gb-line,
+  .gb-row {
+    display: flex;
+    align-items: flex-end;
+    padding: 0 0 0 calc(var(--u) * 4);
+    line-height: 1;
+    color: var(--ink, var(--fg));
+    white-space: pre;
+  }
+  /* Pulled down so the letters sit on the rule, with descenders hanging just below it like ink. */
+  :is(.gb-line, .gb-row) > span,
+  .gb-sigline {
+    white-space: pre;
+    transform: translateY(0.12em);
+  }
+  .gb-sig {
+    opacity: 0.85;
+  }
+  /* The date stamped at the right end of a signature line. */
+  .gb-stamp {
+    margin-left: auto;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: calc(var(--u) * 10);
+    letter-spacing: 0.1em;
+    color: var(--dim);
+  }
+  :is(.gb-line, .gb-row) > .gb-stamp {
+    transform: translateY(-0.35em);
+  }
+
+  /* Empty lines: a faint hint on hover, so the page reads as "pick a line". */
+  .gb-free {
+    cursor: text;
+  }
+  .gb-hint {
+    font-family: var(--font-ui);
+    font-size: calc(var(--u) * 11);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  .gb-free:hover .gb-hint,
+  .gb-free:focus-visible .gb-hint {
+    opacity: 1;
+  }
+  .gb-free:focus-visible {
+    outline: none;
+    background: color-mix(in srgb, var(--fg) 5%, transparent);
+  }
+  .gb-loading .gb-free,
+  .gb-writing .gb-free,
+  .gb-done .gb-free,
+  .gb-free.gb-tight {
+    cursor: default;
+    pointer-events: none;
+  }
+  .gb-loading .gb-hint,
+  .gb-writing .gb-hint,
+  .gb-done .gb-hint,
+  .gb-tight .gb-hint {
+    display: none;
+  }
+
+  /* --- Loading: blank pages with a pulsing note over them (or an error and a retry). --- */
+  .gb-status {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .gb-status[hidden] {
+    display: none;
+  }
+  .gb-loading .gb-spread {
+    opacity: 0.6;
+  }
+  .gb-retry {
+    height: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 150ms;
+  }
+  .gb-retry:hover {
+    color: var(--strong);
+  }
+
+  .gb-scribble {
+    height: calc(var(--u) * 22);
+    width: 100%;
+    overflow: visible;
+  }
+  .gb-scribble path {
+    fill: none;
+    stroke: var(--ink, var(--fg));
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.55;
+  }
+
+  /* Handwriting: each font sized so a full line (CHARS_PER_LINE characters) fits the 400-unit line. */
+  .hand-0 {
+    font-family: "Caveat", cursive;
+    font-weight: 500;
+    font-size: calc(var(--u) * 19.5);
+  }
+  .hand-1 {
+    font-family: "Kalam", cursive;
+    font-size: calc(var(--u) * 15.5);
+  }
+  .hand-2 {
+    font-family: "Nanum Pen Script", cursive;
+    font-size: calc(var(--u) * 22);
+  }
+
+  /* --- Composing box: laid over the claimed lines, slightly wider than them. --- */
+  .gb-compose {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--u) * (64 + var(--l) * 26) - var(--u) * 2);
+    left: calc(var(--u) * 32);
+    right: calc(var(--u) * 32);
+    height: calc(var(--u) * (var(--rows) * 26 + 6));
+    padding: calc(var(--u) * 2) calc(var(--u) * 8) 0;
+    border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+    border-radius: calc(var(--u) * 4);
+    background: color-mix(in srgb, var(--fg) 4%, transparent);
+    cursor: text;
+  }
+  .gb-compose[hidden] {
+    display: none;
+  }
+  .gb-compose .gb-row {
+    height: calc(var(--u) * 26);
+  }
+  .gb-placeholder {
+    opacity: 0.35;
+  }
+  .gb-caret {
+    display: inline-block;
+    width: max(1px, calc(var(--u) * 1.5));
+    height: 0.95em;
+    margin-left: 1px;
+    align-self: center;
+    background: currentColor;
+    animation: gb-blink 1s steps(1) infinite;
+  }
+  @keyframes gb-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .gb-note {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    font-size: 16px;
+    resize: none;
+    pointer-events: none;
+  }
+
+  /* The signature row: "— [name]" written in, cancel / sign on the right. */
+  .gb-sigline {
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
+  }
+  /* The box is as wide as its invisible copy of the text; the input lies on top of it. */
+  .gb-auto {
+    position: relative;
+    display: inline-block;
+    min-width: 0;
+  }
+  .gb-auto > * {
+    font: inherit;
+    color: inherit;
+    line-height: 1.15;
+  }
+  .gb-mirror {
+    display: block;
+    visibility: hidden;
+    white-space: pre;
+    padding-right: calc(var(--u) * 4);
+  }
+  .gb-auto input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px dashed color-mix(in srgb, var(--ink, var(--fg)) 45%, transparent);
+    border-radius: 0;
+    background: transparent;
+    appearance: none;
+    outline: none;
+    cursor: text;
+  }
+  .gb-auto input:focus {
+    border-bottom-style: solid;
+    border-bottom-color: var(--ink, var(--fg));
+  }
+  .gb-auto input::placeholder {
+    color: color-mix(in srgb, var(--ink, var(--fg)) 40%, transparent);
+    opacity: 1;
+  }
+
+  /* Cancel and sign, at the right end of the signature row (where an entry's date goes). */
+  .gb-buttons {
+    display: flex;
+    align-items: center;
+    gap: max(4px, calc(var(--u) * 6));
+    margin-left: auto;
+    align-self: center;
+    font-family: var(--font-ui);
+    cursor: default;
+  }
+  .gb-cancel,
+  .gb-sign {
+    display: inline-flex;
+    align-items: center;
+    height: max(24px, calc(var(--u) * 21));
+    font-size: max(10px, calc(var(--u) * 10.5));
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .gb-cancel {
+    padding-inline: max(4px, calc(var(--u) * 5));
+    color: var(--fg);
+  }
+  .gb-cancel:hover {
+    color: var(--strong);
+  }
+  .gb-cancel-x {
+    display: none;
+    font-size: 1.6em;
+    letter-spacing: 0;
+  }
+  .gb-sign {
+    gap: max(5px, calc(var(--u) * 6));
+    padding-inline: max(9px, calc(var(--u) * 12));
+    border-radius: calc(var(--u) * 2);
+    background: var(--strong);
+    color: var(--bg);
+  }
+  .gb-pen {
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .gb-sign:disabled {
+    background: color-mix(in srgb, var(--fg) 30%, transparent);
+    color: color-mix(in srgb, var(--bg) 70%, transparent);
+    cursor: not-allowed;
+  }
+  /* Small books (phones): an × instead of the word, so the signature keeps its room. */
+  @container (width < 560px) {
+    .gb-cancel-text {
+      display: none;
+    }
+    .gb-cancel-x {
+      display: inline;
+    }
+  }
+
+  /* Pen colors, just below the box (or above it near the bottom of the page). */
+  .gb-actions {
+    position: absolute;
+    top: calc(100% + var(--u) * 2);
+    left: 0;
+    padding: calc(var(--u) * 5) calc(var(--u) * 8);
+    border-radius: calc(var(--u) * 4);
+    background: var(--paper); /* covers whatever is written on the lines underneath */
+    font-family: var(--font-ui);
+    cursor: default;
+  }
+  .gb-actions-row {
+    display: flex;
+    align-items: center;
+    gap: max(10px, calc(var(--u) * 14));
+  }
+  /* The bot check: no room taken unless the visitor has to tick its box, then a row under the colors. */
+  .gb-turnstile {
+    line-height: 0;
+  }
+  .gb-turnstile-open {
+    margin-top: max(6px, calc(var(--u) * 6));
+  }
+  .gb-actions-above .gb-actions {
+    top: auto;
+    bottom: calc(100% + var(--u) * 2);
+  }
+  .gb-inks {
+    display: flex;
+    gap: max(6px, calc(var(--u) * 7));
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* A box of ink; the picked one gets a ring around it. */
+  .gb-ink {
+    width: max(20px, calc(var(--u) * 18));
+    height: max(20px, calc(var(--u) * 18));
+    border-radius: calc(var(--u) * 3);
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 15%, transparent);
+    cursor: pointer;
+    transition: transform 120ms;
+  }
+  .gb-ink:hover {
+    transform: scale(1.08);
+  }
+  .gb-ink:has(:checked) {
+    outline: 1.5px solid var(--swatch);
+    outline-offset: max(2px, calc(var(--u) * 2.5));
+  }
+  .gb-ink:has(:focus-visible) {
+    outline: 2px solid var(--strong);
+    outline-offset: max(2px, calc(var(--u) * 2.5));
+  }
+  /* "That couldn't be signed", beside the colors; nothing there otherwise. */
+  .gb-actions-error {
+    font-size: max(10px, calc(var(--u) * 11.5));
+    color: var(--fg);
+  }
+  .gb-actions-error:empty {
+    display: none;
+  }
+
+  .gb-nav {
+    height: 2.75rem;
+    padding-inline: 0.5rem;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: color 150ms;
+  }
+  .gb-nav:hover:not(:disabled) {
+    color: var(--strong);
+  }
+  .gb-nav:disabled {
+    opacity: 0.3;
+  }
+</style>

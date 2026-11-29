@@ -1,0 +1,17 @@
+# Copy to .dev.vars (gitignored) for `wrangler dev`. The live site uses Worker secrets instead:
+#   npx wrangler secret put REVIEW_EMAIL_TO
+#   npx wrangler secret put REVIEW_EMAIL_FROM
+#   npx wrangler secret put TURNSTILE_SECRET
+
+# Where guestbook review emails go.
+REVIEW_EMAIL_TO=you@example.com
+# The sender; must be an address on a domain set up for Cloudflare email sending.
+REVIEW_EMAIL_FROM=notifications@example.com
+
+# The guestbook's bot check (Cloudflare Turnstile). The real widget only runs on the live site, so
+# `astro dev` uses Cloudflare's test sitekey, and this is the public test secret that goes with it:
+# it passes everyone and answers as "example.com". (The live TURNSTILE_SECRET is the widget's own
+# secret key, from the Turnstile dashboard.)
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Overrides the live site's hostname in wrangler.jsonc.
+TURNSTILE_HOSTNAMES=example.com

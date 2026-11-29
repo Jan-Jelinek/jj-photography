@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [mdx(), sitemap()],
   vite: {    
     plugins: [tailwindcss()],  
+    server: { proxy: { "/api": "http://localhost:8787" } },
   },
   site: 'https://jj.photography',
 });

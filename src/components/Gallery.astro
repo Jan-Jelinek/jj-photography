@@ -326,9 +326,8 @@ const blocks = await Promise.all(
   /* Lightbox exposure caption (PhotoSwipe's own markup, hence :global). Fades with the other controls. */
   :global(.pswp__exposure) {
     position: absolute;
-    left: 50%;
-    bottom: 1.25rem;
-    transform: translateX(-50%);
+    left: 0.4rem;
+    bottom: 1rem;
     padding: 0.4rem 0.9rem;
     border-radius: 999px;
     background: rgb(0 0 0 / 0.55);
@@ -351,6 +350,17 @@ const blocks = await Promise.all(
   }
   :global(.pswp:not(.pswp--ui-visible) .pswp__exposure) {
     opacity: 0;
+  }
+  /* The download icon is a stroked line icon, but PhotoSwipe only colors fills, so without this only
+     the dark outline (.pswp__icn-shadow) shows. Stroke it in the icon color and widen the outline
+     so it still frames the line like the built-in icons. */
+  :global(.pswp__button--download .pswp__icn) {
+    stroke: var(--pswp-icon-color);
+    stroke-width: 2;
+  }
+  :global(.pswp__button--download .pswp__icn-shadow) {
+    stroke: var(--pswp-icon-stroke-color);
+    stroke-width: 4;
   }
 </style>
 
@@ -413,7 +423,7 @@ const blocks = await Promise.all(
         isCustomSVG: true,
         inner:
           '<path d="M16 6v13m-5.5-5.5L16 19l5.5-5.5M8 23.5h16" id="pswp__icn-download" ' +
-          'fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+          'fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
         outlineID: "pswp__icn-download",
       },
       onInit: (el, pswp) => {

@@ -13,9 +13,15 @@ yarn-error.log*
 pnpm-debug.log*
 
 
-# environment variables
+# environment variables and secrets (wrangler dev reads .dev.vars and .env)
 .env
-.env.production
+.env.*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+
+# wrangler: local D1 database, cache and build output
+.wrangler/
 
 # macOS-specific files
 .DS_Store
