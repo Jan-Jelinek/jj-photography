@@ -1,5 +1,5 @@
 // The guestbook is a fixed book: PAGES pages of LINES_PER_PAGE lines. A message starts on any free
-// line: up to MAX_NOTE_LINES lines of note, then one line with the signature ("— Mia, Norway") and the
+// line: up to MAX_NOTE_LINES lines of note, then one line with the signature ("— Mia") and the
 // date. It needs that many free lines in a row. Lines are split by character count (not by the
 // browser), so a message takes the same lines on every screen. Later the server uses the same functions
 // to check that a message fits where it was signed.
@@ -12,11 +12,47 @@ export const MAX_NOTE_LINES = 3;
 export const MAX_LINES = MAX_NOTE_LINES + 1;
 /** Characters the signature may use; the rest of its line holds the date. */
 export const SIGNATURE_CHARS = 32;
+/** Longest name and note. The database checks the same limits (migrations/0001_create_guestbook.sql). */
+export const MAX_NAME_CHARS = 30; // "— " + 30 fills SIGNATURE_CHARS exactly
+export const MAX_NOTE_CHARS = 132;
 
-/** The signature line's text, shortened with "…" if the name and country don't fit. */
-export function signatureOf(name: string, country?: string): string {
-  const sig = `— ${name.trim()}${country ? `, ${country}` : ""}`;
+/** The signature line's text, shortened with "…" if it doesn't fit. */
+export function signatureOf(name: string): string {
+  const sig = `— ${name.trim()}`;
   return sig.length > SIGNATURE_CHARS ? `${sig.slice(0, SIGNATURE_CHARS - 1).trimEnd()}…` : sig;
+}
+
+/** The pen colors a visitor can write with ("black" is white-ish on the dark theme). The database
+ * checks the same list (migrations/0001_create_guestbook.sql). */
+export const INKS = ["black", "blue", "red", "green"] as const;
+export type Ink = (typeof INKS)[number];
+export const isInk = (value: unknown): value is Ink => INKS.includes(value as Ink);
+
+/** An entry as GET /api/guestbook returns it. A pending entry only says how long its lines are (for the
+ * scribbles): its text isn't public until it's approved. */
+export type GuestbookEntry =
+  | { status: "approved"; page: number; line: number; ink: Ink; name: string; note: string; date: string }
+  | { status: "pending"; page: number; line: number; ink: Ink; lengths: number[] };
+export type GuestbookResponse = { entries: GuestbookEntry[] };
+
+/** The Cloudflare Turnstile widget that checks a signer isn't a bot. The sitekey is public; its secret
+ * is the Worker's TURNSTILE_SECRET. The Worker only takes tokens made for this action. */
+export const TURNSTILE_SITEKEY = "0x4AAAAAAGY3BkRK35AxzOLH";
+export const TURNSTILE_ACTION = "guestbook";
+/** Cloudflare's test sitekey: passes everyone, on any hostname. `astro dev` uses it, because the real
+ * widget only runs on the live site's hostname; .dev.vars has the test secret that goes with it. */
+export const TURNSTILE_TEST_SITEKEY = "1x00000000000000000000AA";
+
+/** What the page sends to POST /api/guestbook (`turnstileToken` is the widget's answer, good for one
+ * request). The answer is 201 GuestbookSignResponse, or { error } with 403 (the bot check didn't
+ * pass), 400 (not a valid message), 409 (those lines were just taken) or 500. */
+export type GuestbookSignRequest = { page: number; line: number; ink: Ink; name: string; note: string; turnstileToken: string };
+/** `status`: in the book straight away ("approved"), or waiting for review ("pending"). */
+export type GuestbookSignResponse = { id: number; status: "approved" | "pending" };
+
+/** The lines a message takes in the book: the note (at most MAX_NOTE_LINES lines), then the signature. */
+export function messageLines(note: string, name: string): string[] {
+  return [...wrap(note).slice(0, MAX_NOTE_LINES), signatureOf(name)];
 }
 
 /** Splits a note into lines of at most `width` characters. Words move to the next line whole; a word
