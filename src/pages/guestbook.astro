@@ -525,13 +525,11 @@ import { INKS, LINES_PER_PAGE, MAX_NAME_CHARS, PAGES } from "../lib/guestbook";
     const signed = entries.filter((e) => e.status === "approved");
     $("#gb-signatures").textContent = String(signed.length);
 
-    // Already signed in this browser: no more free lines to claim, and open the book where it was
-    // signed. (The entry itself came from the server, as a scribble until it's approved.)
-    const mine = readSigned();
-    if (mine) {
+    // Already signed in this browser: no more free lines to claim. (The entry itself came from the
+    // server, as a scribble until it's approved.) The book still opens at the first page.
+    if (readSigned()) {
       book.classList.add("gb-done");
       signedNote.hidden = false;
-      first = mine.page - 1;
     }
 
     markTight();
