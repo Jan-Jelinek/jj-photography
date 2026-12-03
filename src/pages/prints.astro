@@ -2,15 +2,14 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadPhoto } from "../lib/photos";
 
-// The first photo of Silent Peak (Mount Qixing).
-const preview = await loadPhoto("DSCF0696.JPG", { dir: "src/collections/2025-qixing" });
+const preview = await loadPhoto("DSCF3158.JPG", { dir: "src/collections/2025-svalbard" });
 ---
 
 <BaseLayout title="Prints — Jan Jelinek Photography" current="prints">
   <section class="site-container grid flex-1 items-center gap-12 pt-16 pb-16 sm:pt-24 sm:pb-20 lg:grid-cols-2 lg:gap-16">
     <div class="flex flex-col gap-6">
       <span class="text-[13px] tracking-[0.08em] text-dim uppercase">Prints</span>
-      <h1 class="font-display text-[clamp(56px,8vw,112px)] leading-[0.95] font-light tracking-[-0.025em] text-strong">
+      <h1 class="font-display text-[clamp(56px,7vw,104px)] leading-[0.95] font-light tracking-[-0.025em] text-strong sm:whitespace-nowrap">
         <span class="block text-[0.5em] leading-none text-dim/40">(not)</span>Coming soon
       </h1>
       <div class="max-w-[440px] text-[17px] leading-relaxed text-pretty text-muted">
@@ -42,8 +41,8 @@ const preview = await loadPhoto("DSCF0696.JPG", { dir: "src/collections/2025-qix
         </picture>
       </div>
       <figcaption class="flex justify-between gap-4 text-[13px] text-muted">
-        <span>Peak Weather, 05 — first edition</span>
-        <span class="text-dim">30000 cm x 42 m³ x <span style="font-family: wingdings;">you</span> · $4.00 CAD</span>
+        <span>Midnight Sun, 34 — first edition</span>
+        <span class="text-dim">0 cm/s x 0 m³ x 𒅌⁻¹ · $4.00 CAD</span>
       </figcaption>
     </figure>
   </section>
