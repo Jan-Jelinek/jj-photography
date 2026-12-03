@@ -13,7 +13,7 @@
   --color-muted: var(--muted);
   --color-dim: var(--dim);
   --color-line: var(--line);
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Noto Sans", "Segoe UI", sans-serif;
   --font-ui: "Inter", system-ui, sans-serif;
 }
 

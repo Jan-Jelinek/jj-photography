@@ -42,6 +42,8 @@ src/collections/**/*.tif
 src/collections/**/*.TIF
 src/collections/**/*.tiff
 src/collections/**/*.TIFF
+src/collections/**/*.raf
+src/collections/**/*.RAF
 src/collections/**/*.mp4
 src/collections/**/*.MP4
 src/collections/**/*.mov

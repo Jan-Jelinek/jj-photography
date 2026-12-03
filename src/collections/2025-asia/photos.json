@@ -927,58 +927,6 @@
     "version": "85b90e76",
     "width": 7728
   },
-  "DSCF0679e.JPG": {
-    "download": {
-      "h": 1728,
-      "key": "2025-asia/DSCF0679e.06cb18bc-2592.jpg",
-      "w": 2592
-    },
-    "etag": "60a31d99430b624102684dedd3bba36d",
-    "exif": {
-      "aperture": "f/2",
-      "camera": "X-T5",
-      "focal": "50mm",
-      "iso": 125,
-      "lens": "XF50mmF2 R WR",
-      "shutter": "1/52s",
-      "taken": "2025-05-20T15:36:54"
-    },
-    "height": 3828,
-    "lqip": "data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAADQAwCdASoYABAAPu1iqU2ppaOiMAgBMB2JZQCw7Yyeu3jQgxeWK8AA9ZngyAIlVc9Ix4Aj5xL0DsNJuFez+J8ECmPqBPcHwR4uxifP00kDdIIOK76ClicwGy5Pm3vxQGthoeGMoYd9jyyiG60NNUNA+nTUEQ49WVtvU5qyQu/Moe6JEjHAAA==",
-    "sha256": "06cb18bc6d93e42aca3e6d17be56ca4b8fb10a5f4b14c613851d90db307271b0",
-    "variants": [
-      {
-        "avif": "2025-asia/DSCF0679e.06cb18bc-720.avif",
-        "edge": 720,
-        "h": 480,
-        "w": 720,
-        "webp": "2025-asia/DSCF0679e.06cb18bc-720.webp"
-      },
-      {
-        "avif": "2025-asia/DSCF0679e.06cb18bc-1200.avif",
-        "edge": 1200,
-        "h": 800,
-        "w": 1200,
-        "webp": "2025-asia/DSCF0679e.06cb18bc-1200.webp"
-      },
-      {
-        "avif": "2025-asia/DSCF0679e.06cb18bc-1800.avif",
-        "edge": 1800,
-        "h": 1200,
-        "w": 1800,
-        "webp": "2025-asia/DSCF0679e.06cb18bc-1800.webp"
-      },
-      {
-        "avif": "2025-asia/DSCF0679e.06cb18bc-2400.avif",
-        "edge": 2400,
-        "h": 1600,
-        "w": 2400,
-        "webp": "2025-asia/DSCF0679e.06cb18bc-2400.webp"
-      }
-    ],
-    "version": "06cb18bc",
-    "width": 5742
-  },
   "DSCF0703.JPG": {
     "download": {
       "h": 1728,
