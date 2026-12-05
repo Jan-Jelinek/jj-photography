@@ -415,6 +415,58 @@
     "version": "d91eacbe",
     "width": 3864
   },
+  "DSCF2025.JPG": {
+    "download": {
+      "h": 1728,
+      "key": "2025-svalbard/DSCF2025.971a9bec-2592.jpg",
+      "w": 2592
+    },
+    "etag": "ab596f5db57d0dad7152194600710aa2",
+    "exif": {
+      "aperture": "f/5.6",
+      "camera": "X-T5",
+      "focal": "27mm",
+      "iso": 125,
+      "lens": "XF27mmF2.8 R WR",
+      "shutter": "1/450s",
+      "taken": "2025-08-25T12:20:56"
+    },
+    "height": 5152,
+    "lqip": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAQBACdASoYABAAPu1mqk2ppaQiMAgBMB2JZQAAUpKPxzSLjL7DnhgwAAD+3/Tmposfy9jjb5RUwRnxNsQ5VLpMxsHdGLd+kW7jpfpO2XWhaeYT7xNeebsMAAA=",
+    "sha256": "971a9bec8e5736347feb5d12161b3e72b73f043c2acf1b2c39ce21c0be433c57",
+    "variants": [
+      {
+        "avif": "2025-svalbard/DSCF2025.971a9bec-720.avif",
+        "edge": 720,
+        "h": 480,
+        "w": 720,
+        "webp": "2025-svalbard/DSCF2025.971a9bec-720.webp"
+      },
+      {
+        "avif": "2025-svalbard/DSCF2025.971a9bec-1200.avif",
+        "edge": 1200,
+        "h": 800,
+        "w": 1200,
+        "webp": "2025-svalbard/DSCF2025.971a9bec-1200.webp"
+      },
+      {
+        "avif": "2025-svalbard/DSCF2025.971a9bec-1800.avif",
+        "edge": 1800,
+        "h": 1200,
+        "w": 1800,
+        "webp": "2025-svalbard/DSCF2025.971a9bec-1800.webp"
+      },
+      {
+        "avif": "2025-svalbard/DSCF2025.971a9bec-2400.avif",
+        "edge": 2400,
+        "h": 1600,
+        "w": 2400,
+        "webp": "2025-svalbard/DSCF2025.971a9bec-2400.webp"
+      }
+    ],
+    "version": "971a9bec",
+    "width": 7728
+  },
   "DSCF2050.JPG": {
     "download": {
       "h": 1728,
@@ -673,6 +725,58 @@
       }
     ],
     "version": "bfb491e9",
+    "width": 7728
+  },
+  "DSCF2179.JPG": {
+    "download": {
+      "h": 1728,
+      "key": "2025-svalbard/DSCF2179.d6e54aa2-2592.jpg",
+      "w": 2592
+    },
+    "etag": "fefeb4261949dd46722bc5c5af928754",
+    "exif": {
+      "aperture": "f/4",
+      "camera": "X-T5",
+      "focal": "50mm",
+      "iso": 125,
+      "lens": "XF50mmF2 R WR",
+      "shutter": "1/240s",
+      "taken": "2025-08-25T17:53:58"
+    },
+    "height": 5152,
+    "lqip": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADQAwCdASoYABAAPu1oqk6ppiQiMAgBMB2JYwCdACHcU+9if7h8FMAA/otYvYVLng+cEPYt/Sq2Tj7QSpgv4WwN8cCb5UaCiS9qjIN3USTXpQAA",
+    "sha256": "d6e54aa23b5ac96d11c6cfa3f3206c8dddf4363d2d638dde42a46b15dfc4015d",
+    "variants": [
+      {
+        "avif": "2025-svalbard/DSCF2179.d6e54aa2-720.avif",
+        "edge": 720,
+        "h": 480,
+        "w": 720,
+        "webp": "2025-svalbard/DSCF2179.d6e54aa2-720.webp"
+      },
+      {
+        "avif": "2025-svalbard/DSCF2179.d6e54aa2-1200.avif",
+        "edge": 1200,
+        "h": 800,
+        "w": 1200,
+        "webp": "2025-svalbard/DSCF2179.d6e54aa2-1200.webp"
+      },
+      {
+        "avif": "2025-svalbard/DSCF2179.d6e54aa2-1800.avif",
+        "edge": 1800,
+        "h": 1200,
+        "w": 1800,
+        "webp": "2025-svalbard/DSCF2179.d6e54aa2-1800.webp"
+      },
+      {
+        "avif": "2025-svalbard/DSCF2179.d6e54aa2-2400.avif",
+        "edge": 2400,
+        "h": 1600,
+        "w": 2400,
+        "webp": "2025-svalbard/DSCF2179.d6e54aa2-2400.webp"
+      }
+    ],
+    "version": "d6e54aa2",
     "width": 7728
   },
   "DSCF2215.JPG": {
