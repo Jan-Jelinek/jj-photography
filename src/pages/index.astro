@@ -62,7 +62,7 @@ const fallback = heroes[0][0];
 ---
 
 <BaseLayout>
-  <section class="relative flex min-h-[520px] items-end overflow-hidden sm:min-h-[640px] lg:min-h-[760px]">
+  <section class="hero relative flex items-end overflow-hidden">
     <!-- No src here: the script below fills in the picked photo, so only that one downloads. -->
     <picture>
       <source id="hero-avif" type="image/avif" sizes="100vw" />
@@ -131,6 +131,23 @@ const fallback = heroes[0][0];
 </BaseLayout>
 
 <style>
+  /* 520 / 640 / 760px tall, but never taller than the window minus the site header (so the header
+     and the hero fit on one screen), and never under 400px. */
+  .hero {
+    --header: 7.5rem; /* below 768px the nav has its own row under the logo */
+    --tallest: 520px;
+    min-height: max(400px, min(var(--tallest), 100svh - var(--header)));
+  }
+  @media (width >= 40rem) {
+    .hero { --tallest: 640px; }
+  }
+  @media (width >= 48rem) {
+    .hero { --header: 4.75rem; }
+  }
+  @media (width >= 64rem) {
+    .hero { --tallest: 760px; }
+  }
+
   .hero-fade {
     background: linear-gradient(
       180deg,
