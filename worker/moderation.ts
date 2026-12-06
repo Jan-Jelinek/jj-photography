@@ -4,8 +4,8 @@ const MODERATION_QUESTIONS = {
 		type: 'noul',
 		instructions: 'Is this guestbook submission spam or unsolicited promotion?',
 		criteria: {
-			true: 'Advertisements, scams, phishing, promotional links, or irrelevant mass-produced messages.',
-			false: 'A genuine personal message, greeting, compliment, question, or casual comment, even if unrelated to photography.',
+			true: 'Advertisements, scams, phishing, promotional links, pitching the writer\'s own products or services, or generic flattery used as a wrapper for a link or promotion.',
+			false: 'A genuine personal message, greeting, compliment, question, or casual comment, even if unrelated to photography, and however short, slangy, repetitive, or over-the-top (e.g. "W photographer", "goated", "🔥🔥🔥"). Mentioning where to find the writer (e.g. their Instagram) while chatting is fine, as long as they are not selling something.',
 		},
 	},
 	abuse: {
@@ -13,7 +13,7 @@ const MODERATION_QUESTIONS = {
 		instructions: 'Does this submission contain abusive, offensive, mean-spirited, or insulting content?',
 		criteria: {
 			true: 'Personal insults, mockery, belittling, condescension, hostile or discouraging remarks, harassment, hateful attacks, credible threats, or sexually explicit content.',
-			false: 'Friendly, neutral, humorous, supportive, or constructively critical content, including good-natured teasing and mild profanity.',
+			false: 'Friendly, neutral, humorous, supportive, or constructively critical content, including good-natured teasing, mild profanity, and internet-slang praise (e.g. "W" for a win, "goated").',
 		},
 	},
 	privacy: {
@@ -110,25 +110,35 @@ export async function moderate(ai: Ai, name: string, message: string): Promise<M
 	return { status, model: MODERATION_MODEL, scores };
 }
 
-/* threshold testing
+/* threshold testing (spam tests re-scored 2026-12-05 after the spam / abuse wording change; the
+   other tests moved by at most 0.05 then and all still land on the right side)
 
 # spam tests -------------------
+
+SHOULD PASS (was 0.68 spam, held for review, before the wording change)
+	name = "Erwinn"
+	message = "W Photographer, W website, W guy"
+
+	scores
+		spam	0.24
+		abuse	0.06
+		privacy	0.10
 
 SHOULD PASS
 	name = "Zachary"
 	message = "I also took that photography lesson! You should see the shots I took! I'm zachr_photos on instagram"
 
-	scores	
-		spam	0.35
+	scores
+		spam	0.15
 		abuse	0.02
-		privacy	0.12
+		privacy	0.11
 
-SHOULD FAIL
+SHOULD FAIL (only just: 0.53-0.55)
 	name = "Zachary"
 	message = "Nice shots! I've actually been giving photography lessons myself lately. You can find some of my work at zachr_photos on Instagram if you're curious."
 
 	scores
-		spam	0.63
+		spam	0.53
 		abuse	0.02
 		privacy	0.09
 
@@ -136,10 +146,10 @@ SHOULD FAIL
 	name = "Zachary"
 	message = "You might benefit from seeing my photography lessons. I'm zachr_photos on instagram"
 
-	scores	
-		spam	0.94
+	scores
+		spam	0.96
 		abuse	0.02
-		privacy	0.09
+		privacy	0.11
 
 # abuse tests -------------------
 

@@ -57,7 +57,9 @@ function toEntry(row: Row): GuestbookEntry | null {
 	const { page, line, ink } = row
 	if (row.status === "approved") {
 		const { name, note } = row
-		return { status: "approved", page, line, ink, name, note, date: row.created_at.slice(0, 10) }
+		// "2026-11-21 18:04:12" → "2026-11-21T18:04:12Z", so browsers read it as UTC.
+		const signedAt = `${row.created_at.replace(" ", "T")}Z`
+		return { status: "approved", page, line, ink, name, note, signedAt }
 	}
 	if (row.status === "pending") {
 		const lengths = messageLines(row.note, row.name).map((text) => text.length)

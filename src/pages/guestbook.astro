@@ -405,7 +405,7 @@ import { INKS, LINES_PER_PAGE, MAX_NAME_CHARS, PAGES } from "../lib/guestbook";
       el.classList.add(`hand-${font}`);
       el.style.setProperty("--ink", inkVar(e.ink));
       if (i < texts.length - 1) el.append(span(text));
-      else el.append(span(text, "gb-sig"), span(stampOf(e.date), "gb-stamp"));
+      else el.append(span(text, "gb-sig"), span(stampOf(new Date(e.signedAt)), "gb-stamp"));
     });
   }
 
@@ -472,9 +472,8 @@ import { INKS, LINES_PER_PAGE, MAX_NAME_CHARS, PAGES } from "../lib/guestbook";
     // Approved: it's in the book right away. Held for review: scribbles until it's approved. Either
     // way the message closes up: note lines, then the signature right below them.
     if (status === "approved") {
-      const now = new Date();
-      const date = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-      writeEntry({ status, page, line, ink, name: request.name.trim(), note: request.note.trim(), date });
+      const signedAt = new Date().toISOString();
+      writeEntry({ status, page, line, ink, name: request.name.trim(), note: request.note.trim(), signedAt });
     } else {
       const lengths = messageLines(request.note, request.name).map((text) => text.length);
       scribbleOver(page, line, ink, lengths);

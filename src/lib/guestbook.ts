@@ -29,9 +29,10 @@ export type Ink = (typeof INKS)[number];
 export const isInk = (value: unknown): value is Ink => INKS.includes(value as Ink);
 
 /** An entry as GET /api/guestbook returns it. A pending entry only says how long its lines are (for the
- * scribbles): its text isn't public until it's approved. */
+ * scribbles): its text isn't public until it's approved. `signedAt` is when it was signed, in UTC
+ * ("2026-11-21T18:04:12Z"); the page shows it as a date in the visitor's own time zone. */
 export type GuestbookEntry =
-  | { status: "approved"; page: number; line: number; ink: Ink; name: string; note: string; date: string }
+  | { status: "approved"; page: number; line: number; ink: Ink; name: string; note: string; signedAt: string }
   | { status: "pending"; page: number; line: number; ink: Ink; lengths: number[] };
 export type GuestbookResponse = { entries: GuestbookEntry[] };
 
@@ -77,11 +78,9 @@ export function wrap(note: string, width = CHARS_PER_LINE): string[] {
 }
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-/** The date stamp beside a signature: "21 NOV 2026". Takes a Date or "2026-11-21". */
-export function stampOf(date: Date | string): string {
-  const [y, m, d] =
-    typeof date === "string" ? date.split("-").map(Number) : [date.getFullYear(), date.getMonth() + 1, date.getDate()];
-  return `${d} ${MONTHS[m - 1]} ${y}`;
+/** The date stamp beside a signature: "21 NOV 2026", in the time zone of whoever's looking. */
+export function stampOf(date: Date): string {
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 /** How many lines from `line` on are free (stops at a taken line, the page end, or MAX_LINES). */
